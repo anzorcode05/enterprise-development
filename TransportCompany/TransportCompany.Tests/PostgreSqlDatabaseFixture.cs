@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 using TransportCompany.Infrastructure.PostgreSql;
@@ -36,7 +35,7 @@ public sealed class PostgreSqlDatabaseFixture : IAsyncLifetime
 
         await using var context = CreateDbContext();
 
-        await context.InitializeDatabaseAsync(
+        await context.Database.MigrateAsync(
             TestContext.Current.CancellationToken);
     }
 

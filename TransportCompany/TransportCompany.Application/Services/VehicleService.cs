@@ -1,4 +1,3 @@
-
 using TransportCompany.Application.Contracts.VehicleModels;
 using TransportCompany.Application.Contracts.Vehicles;
 using TransportCompany.Domain.Entities;
@@ -11,7 +10,7 @@ namespace TransportCompany.Application.Services;
 /// </summary>
 public sealed class VehicleService(
     IVehicleRepository vehicles,
-    IRepository<VehicleModel> models)
+    IVehicleModelRepository models)
     : CrudService<Vehicle, VehicleDto, VehicleUpsertDto>(vehicles), IVehicleService
 {
     /// <inheritdoc/>

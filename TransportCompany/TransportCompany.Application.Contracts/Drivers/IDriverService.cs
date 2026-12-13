@@ -1,4 +1,3 @@
-
 using TransportCompany.Application.Contracts.Common;
 
 namespace TransportCompany.Application.Contracts.Drivers;

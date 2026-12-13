@@ -1,4 +1,3 @@
-
 using TransportCompany.Domain.Repositories;
 
 namespace TransportCompany.Infrastructure.InMemory;
@@ -6,7 +5,7 @@ namespace TransportCompany.Infrastructure.InMemory;
 /// <summary>
 /// Репозиторий для хранения сущностей в оперативной памяти
 /// </summary>
-public sealed class InMemoryRepository<TEntity> : IRepository<TEntity>
+public class InMemoryRepository<TEntity> : IRepository<TEntity>
     where TEntity : class
 {
     private readonly List<TEntity> _items;
@@ -22,7 +21,7 @@ public sealed class InMemoryRepository<TEntity> : IRepository<TEntity>
         Func<TEntity, int> getId,
         Action<TEntity, int> setId)
     {
-        _items = seed.ToList();
+        _items = seed as List<TEntity> ?? seed.ToList();
         _getId = getId;
         _setId = setId;
     }

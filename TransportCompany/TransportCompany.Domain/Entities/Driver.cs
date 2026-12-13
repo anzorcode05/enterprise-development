@@ -1,4 +1,3 @@
-
 using TransportCompany.Domain.Shared;
 
 namespace TransportCompany.Domain.Entities;

@@ -1,4 +1,3 @@
-
 using TransportCompany.Application.Contracts.Trips;
 using TransportCompany.Domain.Entities;
 using TransportCompany.Domain.Repositories;
@@ -10,9 +9,9 @@ namespace TransportCompany.Application.Services;
 /// </summary>
 public sealed class TripService(
     ITripRepository trips,
-    IRepository<Driver> drivers,
-    IRepository<Vehicle> vehicles,
-    IRepository<Client> clients)
+    IDriverRepository drivers,
+    IVehicleRepository vehicles,
+    IClientRepository clients)
     : CrudService<Trip, TripDto, TripUpsertDto>(trips), ITripService
 {
     /// <inheritdoc/>

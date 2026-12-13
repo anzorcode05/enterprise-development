@@ -1,4 +1,3 @@
-
 namespace TransportCompany.Domain.Shared;
 
 /// <summary>

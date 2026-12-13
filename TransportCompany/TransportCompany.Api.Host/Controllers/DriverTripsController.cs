@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using TransportCompany.Application.Contracts.Drivers;
 using TransportCompany.Application.Contracts.Trips;
@@ -24,14 +23,12 @@ public sealed class DriverTripsController(
         int driverId,
         CancellationToken cancellationToken)
     {
-        var driver = await driverService.GetByIdAsync(driverId, cancellationToken);
+        _ = await driverService.GetByIdAsync(driverId, cancellationToken)
+            ?? throw new KeyNotFoundException("Водитель не найден");
 
-        if (driver is null)
-        {
-            return NotFound();
-        }
-
-        var trips = await tripService.GetByDriverIdAsync(driverId, cancellationToken);
+        var trips = await tripService.GetByDriverIdAsync(
+            driverId,
+            cancellationToken);
 
         return Ok(trips);
     }

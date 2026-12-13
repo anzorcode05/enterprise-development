@@ -1,4 +1,3 @@
-
 namespace TransportCompany.Api.Host.Middleware;
 
 /// <summary>

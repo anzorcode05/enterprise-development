@@ -1,4 +1,3 @@
-
 namespace TransportCompany.Application.Contracts.Common;
 
 /// <summary>

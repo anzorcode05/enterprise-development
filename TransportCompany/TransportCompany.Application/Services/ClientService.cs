@@ -1,4 +1,3 @@
-
 using TransportCompany.Application.Contracts.Clients;
 using TransportCompany.Domain.Entities;
 using TransportCompany.Domain.Repositories;

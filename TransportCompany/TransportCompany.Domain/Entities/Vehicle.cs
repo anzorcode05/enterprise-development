@@ -1,4 +1,3 @@
-
 namespace TransportCompany.Domain.Entities;
 
 /// <summary>

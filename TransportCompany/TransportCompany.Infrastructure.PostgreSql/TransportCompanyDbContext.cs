@@ -1,6 +1,4 @@
-
 using Microsoft.EntityFrameworkCore;
-using TransportCompany.Domain.Data;
 using TransportCompany.Domain.Entities;
 
 namespace TransportCompany.Infrastructure.PostgreSql;
@@ -69,8 +67,6 @@ public sealed class TransportCompanyDbContext(
                 .HasColumnName("phone")
                 .HasMaxLength(40)
                 .IsRequired();
-
-            entity.HasData(TransportData.Clients);
         });
     }
 
@@ -108,8 +104,6 @@ public sealed class TransportCompanyDbContext(
                 .HasConversion<string>()
                 .HasMaxLength(2)
                 .IsRequired();
-
-            entity.HasData(TransportData.Drivers);
         });
     }
 
@@ -134,8 +128,6 @@ public sealed class TransportCompanyDbContext(
             entity.Property(x => x.BodyVolume)
                 .HasColumnName("body_volume")
                 .IsRequired();
-
-            entity.HasData(TransportData.VehicleModels);
         });
     }
 
@@ -176,16 +168,6 @@ public sealed class TransportCompanyDbContext(
                 .WithMany()
                 .HasForeignKey(x => x.VehicleModelId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasData(
-                TransportData.Vehicles.Select(vehicle => new
-                {
-                    vehicle.Id,
-                    vehicle.LicensePlate,
-                    vehicle.Brand,
-                    vehicle.LoadCapacity,
-                    VehicleModelId = vehicle.VehicleModel.Id
-                }));
         });
     }
 
@@ -250,20 +232,6 @@ public sealed class TransportCompanyDbContext(
                 .HasColumnName("cost")
                 .HasPrecision(12, 2)
                 .IsRequired();
-
-            entity.HasData(
-                TransportData.Trips.Select(trip => new
-                {
-                    trip.Id,
-                    DriverId = trip.Driver.Id,
-                    VehicleId = trip.Vehicle.Id,
-                    ClientId = trip.Client.Id,
-                    trip.Origin,
-                    trip.Destination,
-                    trip.DepartureDate,
-                    trip.CargoWeight,
-                    trip.Cost
-                }));
         });
     }
 }

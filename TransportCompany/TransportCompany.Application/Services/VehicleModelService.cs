@@ -1,4 +1,3 @@
-
 using TransportCompany.Application.Contracts.VehicleModels;
 using TransportCompany.Domain.Entities;
 using TransportCompany.Domain.Repositories;

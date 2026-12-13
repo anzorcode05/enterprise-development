@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using TransportCompany.Domain.Entities;
 using TransportCompany.Infrastructure.PostgreSql.Repositories;

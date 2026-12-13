@@ -1,6 +1,6 @@
-
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Scalar.AspNetCore;
 using TransportCompany.Api.Host.Exceptions;
 using TransportCompany.Api.Host.Middleware;
@@ -8,6 +8,8 @@ using TransportCompany.Application;
 using TransportCompany.Infrastructure.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
 
 builder.Services
     .AddControllers()
@@ -33,7 +35,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbContext = scope.ServiceProvider
         .GetRequiredService<TransportCompanyDbContext>();
 
-    await dbContext.InitializeDatabaseAsync();
+    await dbContext.Database.MigrateAsync();
 }
 
 app.UseMiddleware<RequestLoggingMiddleware>();
@@ -45,6 +47,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.MapDefaultEndpoints();
 app.MapControllers();
 
 app.Run();

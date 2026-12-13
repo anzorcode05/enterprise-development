@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using TransportCompany.Application.Contracts.Clients;
 using TransportCompany.Application.Contracts.Trips;
@@ -24,14 +23,12 @@ public sealed class ClientTripsController(
         int clientId,
         CancellationToken cancellationToken)
     {
-        var client = await clientService.GetByIdAsync(clientId, cancellationToken);
+        _ = await clientService.GetByIdAsync(clientId, cancellationToken)
+            ?? throw new KeyNotFoundException("Клиент не найден");
 
-        if (client is null)
-        {
-            return NotFound();
-        }
-
-        var trips = await tripService.GetByClientIdAsync(clientId, cancellationToken);
+        var trips = await tripService.GetByClientIdAsync(
+            clientId,
+            cancellationToken);
 
         return Ok(trips);
     }

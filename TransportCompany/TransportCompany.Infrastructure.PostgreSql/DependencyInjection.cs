@@ -1,8 +1,6 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using TransportCompany.Domain.Entities;
 using TransportCompany.Domain.Repositories;
 using TransportCompany.Infrastructure.PostgreSql.Repositories;
 
@@ -20,8 +18,7 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString(
-            "TransportCompanyDb");
+        var connectionString = configuration.GetConnectionString("TransportCompanyDb");
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -32,33 +29,11 @@ public static class DependencyInjection
         services.AddDbContext<TransportCompanyDbContext>(options =>
             options.UseNpgsql(connectionString));
 
-        services.AddScoped<PostgreSqlClientRepository>();
-        services.AddScoped<PostgreSqlDriverRepository>();
-        services.AddScoped<PostgreSqlTripRepository>();
-        services.AddScoped<PostgreSqlVehicleRepository>();
-        services.AddScoped<PostgreSqlVehicleModelRepository>();
-
-        services.AddScoped<IClientRepository>(
-            provider => provider.GetRequiredService<PostgreSqlClientRepository>());
-        services.AddScoped<IDriverRepository>(
-            provider => provider.GetRequiredService<PostgreSqlDriverRepository>());
-        services.AddScoped<ITripRepository>(
-            provider => provider.GetRequiredService<PostgreSqlTripRepository>());
-        services.AddScoped<IVehicleRepository>(
-            provider => provider.GetRequiredService<PostgreSqlVehicleRepository>());
-        services.AddScoped<IVehicleModelRepository>(
-            provider => provider.GetRequiredService<PostgreSqlVehicleModelRepository>());
-
-        services.AddScoped<IRepository<Client>>(
-            provider => provider.GetRequiredService<PostgreSqlClientRepository>());
-        services.AddScoped<IRepository<Driver>>(
-            provider => provider.GetRequiredService<PostgreSqlDriverRepository>());
-        services.AddScoped<IRepository<Trip>>(
-            provider => provider.GetRequiredService<PostgreSqlTripRepository>());
-        services.AddScoped<IRepository<Vehicle>>(
-            provider => provider.GetRequiredService<PostgreSqlVehicleRepository>());
-        services.AddScoped<IRepository<VehicleModel>>(
-            provider => provider.GetRequiredService<PostgreSqlVehicleModelRepository>());
+        services.AddScoped<IClientRepository, PostgreSqlClientRepository>();
+        services.AddScoped<IDriverRepository, PostgreSqlDriverRepository>();
+        services.AddScoped<ITripRepository, PostgreSqlTripRepository>();
+        services.AddScoped<IVehicleRepository, PostgreSqlVehicleRepository>();
+        services.AddScoped<IVehicleModelRepository, PostgreSqlVehicleModelRepository>();
 
         return services;
     }

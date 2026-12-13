@@ -1,4 +1,3 @@
-
 using TransportCompany.Domain.Data;
 
 namespace TransportCompany.Tests;
