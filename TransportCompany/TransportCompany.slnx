@@ -4,6 +4,7 @@
   <Project Path="TransportCompany.AppHost/TransportCompany.AppHost.csproj" />
   <Project Path="TransportCompany.Application.Contracts/TransportCompany.Application.Contracts.csproj" />
   <Project Path="TransportCompany.Application/TransportCompany.Application.csproj" />
+  <Project Path="TransportCompany.Generator.Nats/TransportCompany.Generator.Nats.csproj" />
   <Project Path="TransportCompany.Infrastructure.InMemory/TransportCompany.Infrastructure.InMemory.csproj" />
   <Project Path="TransportCompany.Api.Host/TransportCompany.Api.Host.csproj" />
   <Project Path="TransportCompany.Infrastructure.PostgreSql/TransportCompany.Infrastructure.PostgreSql.csproj" />

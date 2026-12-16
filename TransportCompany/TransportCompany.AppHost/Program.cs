@@ -1,7 +1,13 @@
+
 var builder = DistributedApplication.CreateBuilder(args);
 
+var postgresPassword = builder.AddParameter(
+    "postgres-password",
+    secret: true);
+
 var postgres = builder.AddPostgres("postgres")
-    .WithDataVolume();
+    .WithPassword(postgresPassword)
+    .WithDataVolume("transportcompany-lab4-postgres-data");
 
 var database = postgres.AddDatabase("TransportCompanyDb");
 
