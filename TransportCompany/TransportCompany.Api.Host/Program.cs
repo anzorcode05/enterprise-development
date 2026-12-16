@@ -5,6 +5,7 @@ using Scalar.AspNetCore;
 using TransportCompany.Api.Host.Exceptions;
 using TransportCompany.Api.Host.Middleware;
 using TransportCompany.Application;
+using TransportCompany.Infrastructure.Nats;
 using TransportCompany.Infrastructure.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 builder.Services.AddPostgreSqlDatabase(builder.Configuration);
 builder.Services.AddApplication();
+builder.AddNatsInfrastructure();
 
 var app = builder.Build();
 

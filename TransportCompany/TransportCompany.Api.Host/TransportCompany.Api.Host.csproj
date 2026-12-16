@@ -15,6 +15,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\TransportCompany.Application\TransportCompany.Application.csproj" />
 		<ProjectReference Include="..\TransportCompany.Application.Contracts\TransportCompany.Application.Contracts.csproj" />
+		<ProjectReference Include="..\TransportCompany.Infrastructure.Nats\TransportCompany.Infrastructure.Nats.csproj" />
 		<ProjectReference Include="..\TransportCompany.Infrastructure.PostgreSql\TransportCompany.Infrastructure.PostgreSql.csproj" />
 		<ProjectReference Include="..\TransportCompany.ServiceDefaults\TransportCompany.ServiceDefaults.csproj" />
 	</ItemGroup>

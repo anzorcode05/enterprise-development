@@ -1,9 +1,15 @@
-
 using TransportCompany.Generator.Nats;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.AddNatsClient("nats");
+builder.AddServiceDefaults();
+
+builder.AddNatsClient(
+    "nats",
+    options => options with
+    {
+        RetryOnInitialConnect = true
+    });
 
 builder.Services.AddHostedService<Worker>();
 

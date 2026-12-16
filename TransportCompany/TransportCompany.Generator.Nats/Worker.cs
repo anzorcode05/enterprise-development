@@ -1,4 +1,3 @@
-
 using Bogus;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
@@ -8,11 +7,18 @@ using TransportCompany.Application.Contracts.Trips;
 
 namespace TransportCompany.Generator.Nats;
 
+/// <summary>
+/// Генерирует тестовые рейсы и публикует их в NATS JetStream.
+/// </summary>
 internal sealed class Worker(
     ILogger<Worker> logger,
     INatsClient nats) : BackgroundService
 {
+    private const string StreamName = "TRANSPORT_COMPANY";
     private const string Subject = "transportcompany.trips";
+
+    private static readonly TimeSpan GenerationInterval =
+        TimeSpan.FromSeconds(30);
 
     private readonly Faker<TripUpsertDto> _tripFaker =
         new Faker<TripUpsertDto>("ru")
@@ -51,23 +57,21 @@ internal sealed class Worker(
                         DateTime.Today,
                         DateTime.Today.AddDays(30))))
             .RuleFor(trip => trip.CargoWeight, faker =>
-                Math.Round(faker.Random.Double(0.5, 20), 2))
+                Math.Round(faker.Random.Double(0.5, 10), 2))
             .RuleFor(trip => trip.Cost, faker =>
                 faker.Random.Decimal(10000m, 250000m));
 
+    /// <inheritdoc />
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
         var jetStream = nats.CreateJetStreamContext();
 
         await jetStream.CreateOrUpdateStreamAsync(
-            new StreamConfig(
-                "TRANSPORT_COMPANY",
-                [Subject]),
+            new StreamConfig(StreamName, [Subject]),
             stoppingToken);
 
-        logger.LogInformation(
-            "Генератор рейсов запущен");
+        logger.LogInformation("Генератор рейсов запущен");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -95,7 +99,7 @@ internal sealed class Worker(
             }
 
             await Task.Delay(
-                TimeSpan.FromSeconds(30),
+                GenerationInterval,
                 stoppingToken);
         }
     }

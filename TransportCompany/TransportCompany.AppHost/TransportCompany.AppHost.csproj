@@ -5,14 +5,16 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<IsAspireHost>true</IsAspireHost>
-	  <UserSecretsId>690c57ad-48b8-48b2-8535-1b9c72a7e83f</UserSecretsId>
-  </PropertyGroup>
+		<UserSecretsId>690c57ad-48b8-48b2-8535-1b9c72a7e83f</UserSecretsId>
+	</PropertyGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\TransportCompany.Api.Host\TransportCompany.Api.Host.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false" />
+		<ProjectReference Include="..\TransportCompany.Generator.Nats\TransportCompany.Generator.Nats.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
 		<PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
 	</ItemGroup>
 </Project>

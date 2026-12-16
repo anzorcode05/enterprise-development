@@ -13,5 +13,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\TransportCompany.Application.Contracts\TransportCompany.Application.Contracts.csproj" />
+		<ProjectReference Include="..\TransportCompany.ServiceDefaults\TransportCompany.ServiceDefaults.csproj" />
 	</ItemGroup>
 </Project>

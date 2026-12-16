@@ -7,6 +7,7 @@
   <Project Path="TransportCompany.Generator.Nats/TransportCompany.Generator.Nats.csproj" />
   <Project Path="TransportCompany.Infrastructure.InMemory/TransportCompany.Infrastructure.InMemory.csproj" />
   <Project Path="TransportCompany.Api.Host/TransportCompany.Api.Host.csproj" />
+  <Project Path="TransportCompany.Infrastructure.Nats/TransportCompany.Infrastructure.Nats.csproj" />
   <Project Path="TransportCompany.Infrastructure.PostgreSql/TransportCompany.Infrastructure.PostgreSql.csproj" />
   <Project Path="TransportCompany.ServiceDefaults/TransportCompany.ServiceDefaults.csproj" />
   <Project Path="TransportCompany.Tests/TransportCompany.Tests.csproj" />
