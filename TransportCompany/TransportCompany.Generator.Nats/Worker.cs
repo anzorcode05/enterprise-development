@@ -1,3 +1,4 @@
+
 using Bogus;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
@@ -18,6 +19,12 @@ internal sealed class Worker(
     private const string Subject = "transportcompany.trips";
 
     private static readonly TimeSpan GenerationInterval =
+        TimeSpan.FromSeconds(30);
+
+    private static readonly TimeSpan InitialRetryDelay =
+        TimeSpan.FromSeconds(2);
+
+    private static readonly TimeSpan MaximumRetryDelay =
         TimeSpan.FromSeconds(30);
 
     private readonly Faker<TripUpsertDto> _tripFaker =
@@ -80,22 +87,54 @@ internal sealed class Worker(
             foreach (var trip in trips)
             {
                 var messageId = Guid.NewGuid().ToString("N");
+                var retryDelay = InitialRetryDelay;
 
-                var acknowledgment = await jetStream.PublishAsync(
-                    Subject,
-                    trip,
-                    opts: new NatsJSPubOpts
+                while (!stoppingToken.IsCancellationRequested)
+                {
+                    try
                     {
-                        MsgId = messageId
-                    },
-                    cancellationToken: stoppingToken);
+                        var acknowledgment = await jetStream.PublishAsync(
+                            Subject,
+                            trip,
+                            opts: new NatsJSPubOpts
+                            {
+                                MsgId = messageId
+                            },
+                            cancellationToken: stoppingToken);
 
-                acknowledgment.EnsureSuccess();
+                        acknowledgment.EnsureSuccess();
 
-                logger.LogInformation(
-                    "Отправлен рейс: {Origin} — {Destination}",
-                    trip.Origin,
-                    trip.Destination);
+                        logger.LogInformation(
+                            "Отправлен рейс: {Origin} — {Destination}",
+                            trip.Origin,
+                            trip.Destination);
+
+                        break;
+                    }
+                    catch (OperationCanceledException)
+                        when (stoppingToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        logger.LogWarning(
+                            exception,
+                            "Не удалось отправить рейс {Origin} — {Destination}. Повторная попытка через {RetryDelay} секунд",
+                            trip.Origin,
+                            trip.Destination,
+                            retryDelay.TotalSeconds);
+
+                        await Task.Delay(
+                            retryDelay,
+                            stoppingToken);
+
+                        retryDelay = TimeSpan.FromSeconds(
+                            Math.Min(
+                                retryDelay.TotalSeconds * 2,
+                                MaximumRetryDelay.TotalSeconds));
+                    }
+                }
             }
 
             await Task.Delay(
