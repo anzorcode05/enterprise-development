@@ -17,6 +17,7 @@ internal sealed class Worker(
 {
     private const string StreamName = "TRANSPORT_COMPANY";
     private const string Subject = "transportcompany.trips";
+    private const int MaximumPublishAttempts = 5;
 
     private static readonly TimeSpan GenerationInterval =
         TimeSpan.FromSeconds(30);
@@ -74,9 +75,26 @@ internal sealed class Worker(
     {
         var jetStream = nats.CreateJetStreamContext();
 
-        await jetStream.CreateOrUpdateStreamAsync(
-            new StreamConfig(StreamName, [Subject]),
-            stoppingToken);
+        try
+        {
+            await jetStream.CreateOrUpdateStreamAsync(
+                new StreamConfig(StreamName, [Subject]),
+                stoppingToken);
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Не удалось создать поток {StreamName} в NATS JetStream",
+                StreamName);
+
+            return;
+        }
 
         logger.LogInformation("Генератор рейсов запущен");
 
@@ -89,7 +107,9 @@ internal sealed class Worker(
                 var messageId = Guid.NewGuid().ToString("N");
                 var retryDelay = InitialRetryDelay;
 
-                while (!stoppingToken.IsCancellationRequested)
+                for (var attempt = 1;
+                     attempt <= MaximumPublishAttempts;
+                     attempt++)
                 {
                     try
                     {
@@ -117,12 +137,15 @@ internal sealed class Worker(
                         throw;
                     }
                     catch (Exception exception)
+                        when (attempt < MaximumPublishAttempts)
                     {
                         logger.LogWarning(
                             exception,
-                            "Не удалось отправить рейс {Origin} — {Destination}. Повторная попытка через {RetryDelay} секунд",
+                            "Не удалось отправить рейс {Origin} — {Destination}. Попытка {Attempt} из {MaximumAttempts}. Повтор через {RetryDelay} секунд",
                             trip.Origin,
                             trip.Destination,
+                            attempt,
+                            MaximumPublishAttempts,
                             retryDelay.TotalSeconds);
 
                         await Task.Delay(
@@ -133,6 +156,15 @@ internal sealed class Worker(
                             Math.Min(
                                 retryDelay.TotalSeconds * 2,
                                 MaximumRetryDelay.TotalSeconds));
+                    }
+                    catch (Exception exception)
+                    {
+                        logger.LogError(
+                            exception,
+                            "Не удалось отправить рейс {Origin} — {Destination} после {MaximumAttempts} попыток",
+                            trip.Origin,
+                            trip.Destination,
+                            MaximumPublishAttempts);
                     }
                 }
             }

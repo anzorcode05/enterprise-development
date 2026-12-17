@@ -1,12 +1,14 @@
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgresPassword = builder.AddParameter(
     "postgres-password",
+    "postgres",
     secret: true);
 
 var postgres = builder.AddPostgres("postgres")
     .WithPassword(postgresPassword)
-    .WithDataVolume("transportcompany-lab4-postgres-data");
+    .WithDataVolume("transportcompany-lab4-postgres-data-v2");
 
 var database = postgres.AddDatabase("TransportCompanyDb");
 
@@ -32,7 +34,11 @@ builder.AddContainer(
     .WithHttpEndpoint(
         targetPort: 31311,
         name: "http")
-    .WithReference(nats)
+    .WithBindMount(
+        "./nats-contexts",
+        "/nats-cli-contexts",
+        isReadOnly: true)
+    .WithArgs("--nats-cli-contexts=/nats-cli-contexts")
     .WaitFor(nats);
 
 builder.Build().Run();
