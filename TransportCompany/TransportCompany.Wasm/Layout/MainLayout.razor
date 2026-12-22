@@ -1,15 +1,21 @@
-﻿@inherits LayoutComponentBase
+﻿
+@inherits LayoutComponentBase
+
 <div class="page">
-    <div class="sidebar">
+    <aside class="sidebar">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <main class="main-content">
+        <header class="top-row">
+            <span>Система управления перевозками</span>
+            <span class="system-status">
+                <span class="status-dot"></span>
+                TransportCompany
+            </span>
+        </header>
 
-        <article class="content px-4">
+        <article class="content">
             @Body
         </article>
     </main>

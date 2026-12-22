@@ -1,7 +1,553 @@
-﻿@page "/"
+﻿
+@page "/"
+@using System.ComponentModel.DataAnnotations
+@using TransportCompany.Application.Contracts.Clients
+@using TransportCompany.Application.Contracts.Drivers
+@using TransportCompany.Application.Contracts.Trips
+@using TransportCompany.Application.Contracts.Vehicles
+@inject TransportCompanyApiClient Api
+@inject IJSRuntime JS
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Рейсы — TransportCompany</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="dashboard">
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">TRANSPORT COMPANY</span>
+            <h1>Управление рейсами</h1>
+            <p>Просмотр и управление перевозками компании</p>
+        </div>
 
-Welcome to your new app.
+        <button class="btn btn-primary create-button" @onclick="BeginCreate">
+            + Новый рейс
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @_errorMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_successMessage))
+    {
+        <div class="alert alert-success" role="alert">
+            @_successMessage
+        </div>
+    }
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>Всего рейсов</span>
+            <strong>@_trips.Count</strong>
+            <small>Загружено из API</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Общая стоимость</span>
+            <strong>@TotalCost.ToString("N2") ₽</strong>
+            <small>По загруженным рейсам</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Клиенты</span>
+            <strong>@_clients.Count</strong>
+            <small>В базе компании</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Водители</span>
+            <strong>@_drivers.Count</strong>
+            <small>В базе компании</small>
+        </div>
+    </div>
+
+    @if (_showForm)
+    {
+        <section class="content-panel form-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>@(_editingTripId.HasValue ? "Редактирование рейса" : "Новый рейс")</h2>
+                    <p>Заполните информацию о перевозке</p>
+                </div>
+
+                <button class="btn btn-outline-secondary"
+                        type="button"
+                        @onclick="CancelForm">
+                    Закрыть
+                </button>
+            </div>
+
+            <EditForm Model="_form" OnValidSubmit="SaveTripAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Клиент</label>
+                        <InputSelect class="form-select" @bind-Value="_form.ClientId">
+                            <option value="0">Выберите клиента</option>
+                            @foreach (var client in _clients)
+                            {
+                                <option value="@client.Id">@client.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => _form.ClientId)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Водитель</label>
+                        <InputSelect class="form-select" @bind-Value="_form.DriverId">
+                            <option value="0">Выберите водителя</option>
+                            @foreach (var driver in _drivers)
+                            {
+                                <option value="@driver.Id">
+                                    @driver.FullName (@driver.LicenseCategory)
+                                </option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => _form.DriverId)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Транспорт</label>
+                        <InputSelect class="form-select" @bind-Value="_form.VehicleId">
+                            <option value="0">Выберите транспорт</option>
+                            @foreach (var vehicle in _vehicles)
+                            {
+                                <option value="@vehicle.Id">
+                                    @vehicle.LicensePlate — @vehicle.Brand
+                                </option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => _form.VehicleId)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Дата отправления</label>
+                        <InputDate class="form-control" @bind-Value="_form.DepartureDate" />
+                        <ValidationMessage For="@(() => _form.DepartureDate)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Пункт отправления</label>
+                        <InputText class="form-control" @bind-Value="_form.Origin" />
+                        <ValidationMessage For="@(() => _form.Origin)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Пункт назначения</label>
+                        <InputText class="form-control" @bind-Value="_form.Destination" />
+                        <ValidationMessage For="@(() => _form.Destination)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Вес груза, кг</label>
+                        <InputNumber class="form-control" @bind-Value="_form.CargoWeight" />
+                        <ValidationMessage For="@(() => _form.CargoWeight)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Стоимость, ₽</label>
+                        <InputNumber class="form-control" @bind-Value="_form.Cost" />
+                        <ValidationMessage For="@(() => _form.Cost)" />
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn btn-primary"
+                            type="submit"
+                            disabled="@_isSaving">
+                        @(_isSaving ? "Сохранение..." : "Сохранить рейс")
+                    </button>
+
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            @onclick="CancelForm">
+                        Отмена
+                    </button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    <section class="content-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Список рейсов</h2>
+                <p>Найдено записей: @FilteredTrips.Count()</p>
+            </div>
+        </div>
+
+        <div class="filters">
+            <div class="filter-field">
+                <label>Клиент</label>
+                <select class="form-select"
+                        @bind="_selectedClientId"
+                        @bind:after="LoadTripsAsync">
+                    <option value="0">Все клиенты</option>
+                    @foreach (var client in _clients)
+                    {
+                        <option value="@client.Id">@client.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label>Водитель</label>
+                <select class="form-select"
+                        @bind="_selectedDriverId"
+                        @bind:after="LoadTripsAsync">
+                    <option value="0">Все водители</option>
+                    @foreach (var driver in _drivers)
+                    {
+                        <option value="@driver.Id">@driver.FullName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-field search-field">
+                <label>Поиск по маршруту</label>
+                <input class="form-control"
+                       placeholder="Город отправления или назначения"
+                       @bind="_searchText"
+                       @bind:event="oninput" />
+            </div>
+
+            <button class="btn btn-outline-secondary reset-button"
+                    @onclick="ResetFilters">
+                Сбросить
+            </button>
+        </div>
+
+        @if (_isLoading)
+        {
+            <div class="loading-state">
+                <div class="spinner-border text-primary" role="status"></div>
+                <span>Загрузка рейсов...</span>
+            </div>
+        }
+        else if (FilteredTrips.Any())
+        {
+            <div class="table-responsive">
+                <table class="table trips-table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Маршрут</th>
+                            <th>Клиент</th>
+                            <th>Водитель</th>
+                            <th>Транспорт</th>
+                            <th>Дата</th>
+                            <th>Вес, кг</th>
+                            <th>Стоимость</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var trip in FilteredTrips)
+                        {
+                            <tr @key="trip.Id">
+                                <td class="trip-id">#@trip.Id</td>
+                                <td>
+                                    <div class="route">
+                                        <strong>@trip.Origin</strong>
+                                        <span>→ @trip.Destination</span>
+                                    </div>
+                                </td>
+                                <td>@trip.ClientName</td>
+                                <td>@trip.DriverName</td>
+                                <td>@trip.LicensePlate</td>
+                                <td>@trip.DepartureDate.ToString("dd.MM.yyyy")</td>
+                                <td>@trip.CargoWeight.ToString("N2")</td>
+                                <td class="cost-cell">@trip.Cost.ToString("N2") ₽</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                title="Редактировать"
+                                                @onclick="() => BeginEdit(trip)">
+                                            Изменить
+                                        </button>
+
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Удалить"
+                                                @onclick="() => DeleteTripAsync(trip.Id)">
+                                            Удалить
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <h3>Рейсы не найдены</h3>
+                <p>Измените параметры фильтрации или добавьте новый рейс.</p>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<TripDto> _trips = [];
+    private List<ClientDto> _clients = [];
+    private List<DriverDto> _drivers = [];
+    private List<VehicleDto> _vehicles = [];
+
+    private TripFormModel _form = new();
+
+    private int _selectedClientId;
+    private int _selectedDriverId;
+    private int? _editingTripId;
+
+    private string _searchText = string.Empty;
+    private string? _errorMessage;
+    private string? _successMessage;
+
+    private bool _showForm;
+    private bool _isLoading;
+    private bool _isSaving;
+
+    private decimal TotalCost => _trips.Sum(trip => trip.Cost);
+
+    private IEnumerable<TripDto> FilteredTrips
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_searchText))
+            {
+                return _trips;
+            }
+
+            return _trips.Where(trip =>
+                trip.Origin.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                trip.Destination.Contains(_searchText, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReferenceDataAsync();
+        await LoadTripsAsync();
+    }
+
+    private async Task LoadReferenceDataAsync()
+    {
+        try
+        {
+            var clientsTask = Api.GetClientsAsync();
+            var driversTask = Api.GetDriversAsync();
+            var vehiclesTask = Api.GetVehiclesAsync();
+
+            await Task.WhenAll(clientsTask, driversTask, vehiclesTask);
+
+            _clients = (await clientsTask).ToList();
+            _drivers = (await driversTask).ToList();
+            _vehicles = (await vehiclesTask).ToList();
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Не удалось загрузить справочники. Проверьте доступность API.";
+        }
+    }
+
+    private async Task LoadTripsAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            IReadOnlyList<TripDto> result;
+
+            if (_selectedClientId != 0)
+            {
+                result = await Api.GetTripsByClientAsync(_selectedClientId);
+            }
+            else if (_selectedDriverId != 0)
+            {
+                result = await Api.GetTripsByDriverAsync(_selectedDriverId);
+            }
+            else
+            {
+                result = await Api.GetTripsAsync();
+            }
+
+            _trips = result
+                .Where(trip =>
+                    _selectedDriverId == 0 ||
+                    trip.DriverId == _selectedDriverId)
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Не удалось загрузить рейсы. Проверьте подключение к API.";
+            _trips = [];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void BeginCreate()
+    {
+        _editingTripId = null;
+        _form = new TripFormModel();
+        _showForm = true;
+        _errorMessage = null;
+        _successMessage = null;
+    }
+
+    private void BeginEdit(TripDto trip)
+    {
+        _editingTripId = trip.Id;
+
+        _form = new TripFormModel
+        {
+            DriverId = trip.DriverId,
+            VehicleId = trip.VehicleId,
+            ClientId = trip.ClientId,
+            Origin = trip.Origin,
+            Destination = trip.Destination,
+            DepartureDate = trip.DepartureDate,
+            CargoWeight = trip.CargoWeight,
+            Cost = trip.Cost
+        };
+
+        _showForm = true;
+        _errorMessage = null;
+        _successMessage = null;
+    }
+
+    private void CancelForm()
+    {
+        _showForm = false;
+        _editingTripId = null;
+    }
+
+    private async Task SaveTripAsync()
+    {
+        _isSaving = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            var trip = new TripUpsertDto(
+                _form.DriverId,
+                _form.VehicleId,
+                _form.ClientId,
+                _form.Origin.Trim(),
+                _form.Destination.Trim(),
+                _form.DepartureDate,
+                _form.CargoWeight,
+                _form.Cost);
+
+            if (_editingTripId.HasValue)
+            {
+                await Api.UpdateTripAsync(_editingTripId.Value, trip);
+                _successMessage = "Рейс успешно обновлён.";
+            }
+            else
+            {
+                await Api.CreateTripAsync(trip);
+                _successMessage = "Рейс успешно создан.";
+            }
+
+            _showForm = false;
+            _editingTripId = null;
+
+            await LoadTripsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Не удалось сохранить рейс. Проверьте данные и доступность API.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task DeleteTripAsync(int id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Удалить рейс №{id}?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            await Api.DeleteTripAsync(id);
+            _successMessage = "Рейс успешно удалён.";
+            await LoadTripsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Не удалось удалить рейс.";
+        }
+    }
+
+    private async Task ResetFilters()
+    {
+        _selectedClientId = 0;
+        _selectedDriverId = 0;
+        _searchText = string.Empty;
+
+        await LoadTripsAsync();
+    }
+
+    private sealed class TripFormModel : IValidatableObject
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Выберите клиента.")]
+        public int ClientId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Выберите водителя.")]
+        public int DriverId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Выберите транспорт.")]
+        public int VehicleId { get; set; }
+
+        [Required(ErrorMessage = "Укажите пункт отправления.")]
+        [StringLength(120, MinimumLength = 1)]
+        public string Origin { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Укажите пункт назначения.")]
+        [StringLength(120, MinimumLength = 1)]
+        public string Destination { get; set; } = string.Empty;
+
+        public DateOnly DepartureDate { get; set; } =
+            DateOnly.FromDateTime(DateTime.Today);
+
+        [Range(0.01, 100000, ErrorMessage = "Вес должен быть от 0,01 до 100000 кг.")]
+        public double CargoWeight { get; set; }
+
+        [Range(typeof(decimal), "0.01", "999999999",
+            ErrorMessage = "Стоимость должна быть от 0,01 до 999999999.")]
+        public decimal Cost { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(
+            ValidationContext validationContext)
+        {
+            if (DepartureDate < DateOnly.FromDateTime(DateTime.Today))
+            {
+                yield return new ValidationResult(
+                    "Дата отправления не может быть в прошлом.",
+                    [nameof(DepartureDate)]);
+            }
+        }
+    }
+}
