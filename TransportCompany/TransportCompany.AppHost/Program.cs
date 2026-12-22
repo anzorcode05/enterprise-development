@@ -1,4 +1,3 @@
-
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgresPassword = builder.AddParameter(
@@ -26,6 +25,9 @@ var api = builder.AddProject<Projects.TransportCompany_Api_Host>("api")
 builder.AddProject<Projects.TransportCompany_Generator_Nats>("generator")
     .WithReference(nats)
     .WaitFor(nats)
+    .WaitFor(api);
+
+builder.AddProject<Projects.TransportCompany_Wasm>("wasm")
     .WaitFor(api);
 
 builder.AddContainer(

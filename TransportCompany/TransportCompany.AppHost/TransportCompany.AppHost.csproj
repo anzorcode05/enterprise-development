@@ -11,6 +11,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\TransportCompany.Api.Host\TransportCompany.Api.Host.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false" />
 		<ProjectReference Include="..\TransportCompany.Generator.Nats\TransportCompany.Generator.Nats.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false" />
+		<ProjectReference Include="..\TransportCompany.Wasm\TransportCompany.Wasm.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 
 	<ItemGroup>

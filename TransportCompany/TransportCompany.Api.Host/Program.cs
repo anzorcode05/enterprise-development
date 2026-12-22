@@ -22,6 +22,19 @@ builder.Services
                 allowIntegerValues: false));
     });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Wasm", policy =>
+    {
+        policy
+            .WithOrigins(
+                "https://localhost:7277",
+                "http://localhost:5156")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -42,6 +55,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
+app.UseCors("Wasm");
 
 if (app.Environment.IsDevelopment())
 {
